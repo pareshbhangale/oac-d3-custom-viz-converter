@@ -1,0 +1,159 @@
+Absolutely. Here’s a reusable framework and master prompt for generating a new Oracle DV custom visualization extension while avoiding the issues we hit.
+
+Reusable Framework
+Use the Circle Pack sample as the compatibility baseline.
+
+Core structure:
+
+my-extension/
+  resourcefolder.lst.json
+  customviz/
+    com-company-myvisual/
+      plugin.xml
+      myVisual.js
+      myVisualdatamodelhandler.js
+      myVisualIcon.png
+      myVisualstyles.css
+      nls/
+        messages.js
+        root/
+          messages.js
+Key rules:
+
+Manifest
+
+plugin.xml must have a unique plugin id.
+Always bump plugin version and categoryVersion after every code change to avoid Oracle DV cache issues.
+Keep resourceBundle, module names, script IDs, and folder names exactly aligned.
+Use a proven data-model config like Circle Pack:
+row for categorical label
+measures for numeric value
+optional color
+optional detail
+Avoid unusual measureLabelConfig such as supportedEdges:["measures"]; prefer:
+"measureLabelConfig": {
+  "supportedEdges": ["color", "detail", "size"],
+  "defaultEdge": "color",
+  "visibility": "hidden"
+}
+Data Model Handler
+
+Extend genericDataModelHandler.GenericDataModelHandler.
+Map:
+Logical.ROW -> Physical.ROW
+Logical.COLOR -> Physical.ROW unless the visual truly needs columns
+Logical.MEASURES -> Physical.DATA
+unused SIZE, GLYPH -> null
+Add:
+oMapper.addAdvancedAnalyticsMapping(datamodelshapes.Logical.GLYPH, null, null);
+oMapper.addAdvancedAnalyticsMapping(datamodelshapes.Logical.COLOR, null, null);
+Renderer
+
+Render into:
+oTransientRenderingContext.get(viz.ContextProperty.HTML_CONTAINER) || this.getContainerElem()
+Do not assume D3 version. Oracle DV samples often use D3 v3 or D3 v6.
+Prefer pure SVG/canvas for simple visuals unless D3 is truly needed.
+If using D3:
+D3 v3: d3.layout.pie, d3.svg.arc
+D3 v4+: d3.pie, d3.arc
+Never initialize optional color APIs unless a color bucket is actually present.
+Wrap render in try/catch and show a visible error message instead of a blank canvas.
+Cap very large category lists into Other for pie/donut/radial visuals.
+Decide explicitly how to handle zero/negative values.
+Data Reading
+
+Read labels from Physical.ROW.
+Read measures from Physical.DATA.
+Try the standard shape first:
+oDataLayout.getValue(datamodelshapes.Physical.DATA, row, col, false)
+Add guarded fallbacks because DV layouts can differ.
+Parse formatted numbers safely: commas, currency symbols, percentages, parentheses.
+Packaging
+
+The zip must contain forward-slash paths:
+customviz/com-company-myvisual/plugin.xml
+resourcefolder.lst.json
+Do not use a zip that stores Windows backslashes like:
+customviz\com-company-myvisual\plugin.xml
+Verify the zip before upload:
+plugin.xml exists at the expected path
+plugin id can be read
+patched JS is inside the zip
+Validation
+
+Run:
+node --check customviz/com-company-myvisual/myVisual.js
+node --check customviz/com-company-myvisual/myVisualdatamodelhandler.js
+Parse embedded plugin.xml JSON configs.
+Rebuild zip after every change.
+Hard-refresh Oracle DV after upload.
+Reusable Master Prompt
+
+I want to create a new Oracle Analytics / Oracle DV custom visualization extension.
+
+Use this existing sample as the compatibility baseline:
+/Users/paresh/Downloads/Data/Codebase/Apps/dv_extension/sample circlepack
+
+Create a new extension for this visual:
+[DESCRIBE VISUAL HERE]
+
+Target folder:
+/Users/paresh/Downloads/Data/Codebase/Apps/dv_extension/[EXTENSION_FOLDER_NAME]
+
+Requirements:
+1. Follow the Oracle DV custom visualization structure:
+   - resourcefolder.lst.json
+   - customviz/[plugin-id]/plugin.xml
+   - renderer JS
+   - data model handler JS
+   - CSS
+   - icon
+   - nls/messages.js and nls/root/messages.js
+
+2. Use a safe data model:
+   - Rows/Label bucket maps to Physical.ROW
+   - Values bucket maps to Physical.DATA
+   - Color bucket is optional
+   - Tooltip/Detail bucket is optional
+   - Unused size/glyph mappings should be null
+   - Add advanced analytics mappings for COLOR and GLYPH as null
+   - Keep measureLabelConfig compatible with Circle Pack:
+     supportedEdges ["color","detail","size"], defaultEdge "color", visibility "hidden"
+
+3. Renderer rules:
+   - Render into viz.ContextProperty.HTML_CONTAINER first, fallback to this.getContainerElem()
+   - Wrap render in try/catch
+   - Show a visible no-data or render-error message instead of blank canvas
+   - Do not initialize color context unless a Color column exists
+   - Use pure SVG/canvas where possible instead of relying on D3 version
+   - If D3 is required, support Oracle DV’s likely D3 v3 APIs
+   - Avoid using modern JS that old Oracle-hosted browsers may reject
+   - Handle large category counts by limiting/collapsing into “Other” where appropriate
+   - Safely parse formatted numeric values
+
+4. Packaging rules:
+   - Bump plugin version and categoryVersion after changes
+   - Build the zip with forward-slash paths, not Windows backslashes
+   - Verify the zip contains customviz/[plugin-id]/plugin.xml
+   - Verify plugin id can be read from plugin.xml
+   - Verify patched JS files are in the zip
+
+5. Validation:
+   - Run node --check on JS files
+   - Parse all JSON inside plugin.xml configuration nodes
+   - Rebuild the uploadable zip
+   - Report exact fields the user should place in each bucket
+
+Important lessons from previous Arc Tween fix:
+- A zip with backslash paths uploaded badly or could not expose plugin id.
+- Oracle DV may cache old JS unless plugin version is bumped.
+- Chart-type conversion can fail when data-model metadata is too unusual.
+- Blank chart often means render exception; add visible fallback.
+- Optional Color bucket can crash rendering if color APIs are called when no color field exists.
+- D3 version mismatch can break visuals; pure SVG is safer.
+- Rendering into getContainerElem() alone may miss the actual DV chart body; prefer HTML_CONTAINER.
+For a new visual, the most important design choice is the bucket contract: decide the minimum fields first, then make everything else optional and guarded.
+
+
+
+
