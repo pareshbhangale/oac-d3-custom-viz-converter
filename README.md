@@ -9,7 +9,7 @@ This repository contains platform-specific skill packages, a reusable prompt, a 
 - `oac-d3-custom-viz-converter-mac skill.zip` - macOS-focused Codex skill package.
 - `oac-d3-custom-viz-converter-windows skill.zip` - Windows-focused Codex skill package.
 - `custom extension prompt.txt` - reusable master prompt for creating Oracle DV custom visualizations.
-- `OAC_D3_Custom_Viz_Converter_Blog_Post.md` - setup and usage walkthrough.
+- `OAC_D3_Custom_Viz_Converter_how_to.md` - setup and usage walkthrough.
 - `sample circlepack/` - Oracle DV Circle Pack sample used as the compatibility baseline.
 - `com-company-arctweenviz.zip` - uploadable sample Oracle DV custom visualization extension.
 
@@ -89,3 +89,9 @@ The sample `com-company-arctweenviz.zip` has been validated for:
 - Optional Detail / Tooltip fields.
 
 Use `sample circlepack/` as the Oracle DV compatibility reference when creating new visualizations.
+
+## License
+
+This project is licensed under the MIT License. See `LICENSE`.
+
+Note: `sample circlepack/` is included as an Oracle DV compatibility reference and may be subject to Oracle's original sample terms.
